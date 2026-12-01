@@ -3,8 +3,9 @@
 // WHAT THIS CANNOT SEE: a browser. Node's WebCrypto and a browser's implement
 // the same standard, and a seal made in Chrome was opened by this code on
 // 2026-11-20 (the slice's commit says how), but no gate runs a browser, so a
-// browser-only difference would not show here. Safari at the floor (16.4) has
-// not been tried at all.
+// browser-only difference would not show here. Safari 27.2 was tried by hand
+// on 2026-12-01 and its seals opened here; Safari at the floor (16.4) has not
+// been tried.
 
 import { test } from "node:test";
 import assert from "node:assert/strict";

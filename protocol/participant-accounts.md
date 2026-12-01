@@ -103,8 +103,11 @@ tombstones). Like `make_vault.sh`, it refuses to write inside this repo.
   but is not at the floor. `site/seal.js` is the one implementation, imported
   by the page to seal and by the vault scripts to open; the field name is bound
   in, so a sealed email cannot be opened as a name. Tested in
-  `tests/seal.test.mjs`; a Chrome-made seal was opened in Node on 2026-11-20.
-  Safari is untried.
+  `tests/seal.test.mjs`; a Chrome-made seal was opened in Node on 2026-11-20,
+  and on 2026-12-01 Safari 27.2 sealed to a Node key (Node opened all three:
+  Chinese, accented Latin with emoji, an address) and round-tripped a key it
+  generated itself. Safari at the floor, 16.4, is still untried; every call
+  `seal.js` makes predates it.
 - The key: `scripts/vault_keygen.mjs` writes the private half to
   `07_admin/site-keys/<kid>.private.json` in the vault and the public half to
   `site/vault-key.json`. Rotation keeps old private keys, so old seals open.
