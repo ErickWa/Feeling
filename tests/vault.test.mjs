@@ -109,14 +109,21 @@ test("choices made after the copy reach the vault without the seals", async () =
 test("leaving is logged as a withdrawal and marked done; rejoining is not a withdrawal", async () => {
   const { w, vault, run } = await setup();
   const cookie = `__Host-ftm=${cookieOf(await joinOne(w, "ada@example.com"))}`;
+  // A year after the request, which is made now. This was a literal
+  // 2027-11-2\d written on 2026-11-2x, and went red on 2026-12-01 with no
+  // change to the code. Bracketed by two clocks so midnight UTC cannot split it.
+  const yearOn = (t) => { const d = new Date(t); d.setUTCFullYear(d.getUTCFullYear() + 1); return d.toISOString().slice(0, 10); };
+  const before = yearOn(Date.now());
   await call(w.env, choices, "/api/choices", { panel: false }, { cookie });
+  const after = yearOn(Date.now());
   await call(w.env, choices, "/api/choices", { panel: true, agree: true }, { cookie });
   const report = await run();
   assert.deepEqual(report.requests, ["P001 leave", "P001 rejoin"]);
   const log = vault.table("07_admin/withdrawal-log.csv");
   assert.equal(log.length, 1);
   assert.equal(log[0].request, "leave the panel (website)");
-  assert.match(log[0].action_taken, /due for deletion 2027-11-2\d/);
+  const due = log[0].action_taken.match(/due for deletion (\d{4}-\d{2}-\d{2})$/)?.[1];
+  assert.ok(due === before || due === after, `due ${due}, expected ${before}`);
   assert.equal(w.env.DB.raw.prepare("SELECT count(*) AS n FROM requests WHERE done_at IS NULL").get().n, 0);
 });
 
