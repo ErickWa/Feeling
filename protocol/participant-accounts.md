@@ -35,6 +35,37 @@ What that costs, stated so nobody mistakes it for more:
   else in the vault.
 - **Pseudonymous is not anonymous.** An ID with its choices is still personal
   data under GDPR and PIPL, and the privacy policy says so.
+- **The promise above holds against today's computers, not a quantum one.**
+  The seal's key agreement is ECDH over P-256 (see Shape), and a large enough
+  quantum computer breaks P-256 from the public key alone, which is published
+  in `site/vault-key.json`. Someone who copies sealed values now and keeps them
+  could open every one of them on that day, for as long as the names still
+  matter, and these names are meant to stay confidential for years. Recorded
+  2026-12-03 as an accepted risk, not a solved one. What limits it:
+  - Sealed values sit on the site only until the weekly export opens them and
+    deletes them (`protocol/data-management.md`). A missed week widens the
+    window, so the export cadence is part of this protection.
+  - D1 Time Travel can restore the database to any point in its retention
+    window (30 days on the paid plan, as recalled on 2026-12-03, not re-read),
+    so a pruned seal stays recoverable by whoever controls the Cloudflare
+    account for that long after the export. Deleting from the table does not
+    shorten it.
+  - A participant's own JSON download contains their sealed values, which is
+    harmless today and is the same exposure in their hands.
+  - The connection the seal travels over already uses a post-quantum key
+    exchange (`X25519MLKEM768`, Cloudflare's default, checked 2026-12-03), so
+    the exposure is the stored ciphertext, not the wire.
+
+  **The fix, when it is done**, is a second seal version that combines P-256
+  with ML-KEM-768 (NIST FIPS 203), so a seal holds unless both are broken.
+  WebCrypto at the floor has no ML-KEM, so it needs a JavaScript library in
+  the page, and per the portfolio rules that dependency is a slice of its own,
+  argued on its merits and with the library's audit status read first. The
+  `kid` in every seal lets old and new versions coexist: the vault opens both,
+  and old seals stay readable. NIST's draft transition timeline (IR 8547)
+  deprecates P-256 for this use by 2030 and disallows it by 2035; this should
+  land well before the first date, and before accounts hold more than a pilot's
+  worth of people.
 
 What Cloudflare can still see, and the policy must say: the plaintext email
 for the moment a sign-in link is requested (TLS ends at Cloudflare, and it
@@ -100,7 +131,8 @@ tombstones). Like `make_vault.sh`, it refuses to write inside this repo.
   this domain.
 - Encryption with WebCrypto's ECDH P-256 + HKDF + AES-GCM, which every browser
   at the portfolio floor (Safari 16.4, Chrome 111) has. X25519 would be nicer
-  but is not at the floor. `site/seal.js` is the one implementation, imported
+  but is not at the floor, and neither is quantum-safe (see "The principle,
+  and what it costs"). `site/seal.js` is the one implementation, imported
   by the page to seal and by the vault scripts to open; the field name is bound
   in, so a sealed email cannot be opened as a name. Tested in
   `tests/seal.test.mjs`; a Chrome-made seal was opened in Node on 2026-11-20,
